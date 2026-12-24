@@ -206,7 +206,7 @@ const MyApp = () => {
     };
 
     return (
-        <Box flexDirection="column" height="100%" width="100%">
+        <Box flexDirection="column" height={process.stdout.rows ?? 24} width="100%">
             <Box flexDirection="column" flexGrow={1} overflowY="hidden">
                 {items.map(item => (
                     <MessageRow key={item.id} item={item} />
