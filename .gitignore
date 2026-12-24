@@ -1,0 +1,37 @@
+# 依赖目录
+node_modules/
+.pnpm-store/
+
+# 构建输出
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# 环境变量与敏感信息（API key 等）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 日志
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 运行时/缓存
+.cache/
+.tmp/
+tmp/
+coverage/
+.nyc_output/
+
+# 编辑器与 IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

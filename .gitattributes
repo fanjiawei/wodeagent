@@ -1,0 +1,19 @@
+# 默认自动处理换行符
+* text=auto eol=lf
+
+# 强制指定换行符
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+
+# lock 文件不做 diff，避免冲突噪音
+pnpm-lock.yaml -diff merge=binary
+bun.lockb -diff merge=binary
+
+# 二进制文件
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
