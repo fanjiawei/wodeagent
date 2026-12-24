@@ -1,14 +1,9 @@
 import * as z from "zod";
-import { exec } from "child_process";
-import {
-    type BaseMessage,
-    SystemMessage,
-} from "@langchain/core/messages";
+import {exec} from "child_process";
+import {type BaseMessage, SystemMessage,} from "@langchain/core/messages";
 import {createDeepAgent, FilesystemBackend} from "deepagents";
-import { ChatOpenAI } from "@langchain/openai";
-import { tool } from "langchain";
-import {render} from 'ink';
-import MyApp from "./tui/app";
+import {ChatOpenAI} from "@langchain/openai";
+import {tool} from "langchain";
 
 function flattenSystemMessages(messages: BaseMessage[]): BaseMessage[] {
     return messages.map((message) =>
@@ -27,7 +22,7 @@ class FlatSystemChatOpenAI extends ChatOpenAI {
         );
     }
 
-    async *_streamResponseChunks(messages, options, runManager) {
+    async* _streamResponseChunks(messages, options, runManager) {
         yield* super._streamResponseChunks(
             flattenSystemMessages(messages),
             options,
@@ -35,7 +30,7 @@ class FlatSystemChatOpenAI extends ChatOpenAI {
         );
     }
 
-    async *_streamChatModelEvents(messages, options, runManager) {
+    async* _streamChatModelEvents(messages, options, runManager) {
         yield* super._streamChatModelEvents(
             flattenSystemMessages(messages),
             options,
@@ -54,7 +49,7 @@ const model = new FlatSystemChatOpenAI({
     useResponsesApi: false,
 });
 
-const getWeather = tool(({ city }) => `It's always sunny in ${city}!`, {
+const getWeather = tool(({city}) => `It's always sunny in ${city}!`, {
     name: "get_weather",
     description: "Get the weather for a given city",
     schema: z.object({
@@ -63,9 +58,9 @@ const getWeather = tool(({ city }) => `It's always sunny in ${city}!`, {
 });
 
 const runShell = tool(
-    async ({ command, timeout }) => {
+    async ({command, timeout}) => {
         return new Promise<string>((resolve) => {
-            exec(command, { timeout, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
+            exec(command, {timeout, maxBuffer: 1024 * 1024}, (error, stdout, stderr) => {
                 if (error) {
                     resolve(
                         `Command failed: ${command}\n` +
@@ -99,7 +94,7 @@ const agent = await createDeepAgent({
     model,
     tools: [getWeather, runShell],
     systemPrompt: "You are a helpful assistant",
-    backend: new FilesystemBackend({ rootDir: ".", virtualMode: true }),
+    backend: new FilesystemBackend({rootDir: ".", virtualMode: true}),
 });
 
 // console.log(
