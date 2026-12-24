@@ -1,6 +1,5 @@
 # 依赖目录
 node_modules/
-.pnpm-store/
 
 # 构建输出
 dist/
@@ -19,7 +18,6 @@ out/
 logs/
 *.log
 npm-debug.log*
-pnpm-debug.log*
 
 # 运行时/缓存
 .cache/
