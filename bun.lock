@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "wodeagent",
+      "name": "@jevi/wodeagent",
       "dependencies": {
         "@langchain/core": "^1.5.7",
         "@langchain/openai": "^1.9.1",

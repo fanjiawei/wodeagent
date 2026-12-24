@@ -2,7 +2,7 @@
 
 > 调研日期：2026-12-24。目标：让用户 `npm install -g wodeagent` 之后，可在任意目录直接执行 `wodeagent` 命令。所有结论均标注一手来源（见文末来源列表，正文以 [S1] 等引用）。
 >
-> 后续更新（2026-12-24）：代码库已改用 Bun 管理依赖（`packageManager: bun@1.4.3`，提交 `bun.lock`，移除 `pnpm-lock.yaml`），CI 发布流程改为 `bun install --frozen-lockfile` + `bun pm pack --dry-run` + `bun publish --access public`，详见 `.github/workflows/publish.yml`。下方「本项目现状」表格保留调研当时的记录。
+> 后续更新（2026-12-24）：代码库已改用 Bun 管理依赖（`packageManager: bun@1.4.3`，提交 `bun.lock`，移除 `pnpm-lock.yaml`），CI 发布流程改为 `bun install --frozen-lockfile` + `bun pm pack --dry-run` + `bun publish --access public`，详见 `.github/workflows/publish.yml`。包名已改为 `@jevi/wodeagent`（`bin` 命令名仍是 `wodeagent`，安装命令为 `npm install -g @jevi/wodeagent`）。下方「本项目现状」表格保留调研当时的记录。
 
 ## 一、结论摘要
 

@@ -1,8 +1,11 @@
 {
-  "name": "wodeagent",
+  "name": "@fanjw/wodeagent",
   "version": "1.0.0",
   "description": "",
   "main": "dist/cli.js",
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "wodeagent": "dist/cli.js"
   },

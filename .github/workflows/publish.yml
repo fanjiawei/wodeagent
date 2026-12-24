@@ -36,6 +36,7 @@ jobs:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
 
+      # scoped 包默认 restricted，必须 --access public；NPM_TOKEN 需有 @jevi scope 的发布权限
       # setup-node 会写入带 NODE_AUTH_TOKEN 的 .npmrc，bun publish 读取该鉴权配置
       - name: Publish
         run: bun publish --access public
