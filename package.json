@@ -2,10 +2,21 @@
   "name": "wodeagent",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/cli.js",
+  "bin": {
+    "wodeagent": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "bun run -b src/main.tsx"
+    "start": "bun run -b src/main.tsx",
+    "build": "bun build src/main.tsx --target=node --outfile=dist/cli.js",
+    "prepublishOnly": "bun run build"
   },
   "keywords": [],
   "author": "",
@@ -31,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "react-devtools-core": "^8.0.1"
   }
 }

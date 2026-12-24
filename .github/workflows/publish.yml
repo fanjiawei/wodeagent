@@ -1,0 +1,44 @@
+name: Publish to npm
+
+# 打 tag 即自动发布：git tag v1.0.0 && git push origin v1.0.0
+# 前置条件：仓库 Settings → Secrets and variables → Actions 里配置 NPM_TOKEN
+# （npmjs.com → Access Tokens → Generate New Token → Automation，粒度选 Read and write）
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build
+        run: bun run build
+
+      # 校验产物：shebang 存在、语法合法、打包内容正确
+      - name: Verify build output
+        run: |
+          head -1 dist/cli.js | grep -q '^#!/usr/bin/env node$' || { echo 'missing shebang'; exit 1; }
+          node --check dist/cli.js
+          pnpm pack --dry-run
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      # 注意：package.json 的 devEngines 强制 packageManager 为 pnpm，
+      # npm publish/pack 会被 EBADDEVENGINES 拒绝，故发布用 pnpm publish
+      - name: Publish
+        run: pnpm publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

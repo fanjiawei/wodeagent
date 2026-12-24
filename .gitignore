@@ -35,3 +35,6 @@ coverage/
 *.swo
 .DS_Store
 Thumbs.db
+
+# bun build --compile 产出的本地二进制
+/wodeagent
