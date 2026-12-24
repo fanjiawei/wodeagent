@@ -80,12 +80,35 @@ const MyApp = () => {
         );
     };
 
+    // deepagents 的 stream 事件是嵌套数组 [chunk, metadata],且开启 subgraphs
+    // 后外层还会再套一层数组,这里递归拍平取出所有 BaseMessage chunk
+    const flattenChunks = (event: unknown, out: BaseMessage[]) => {
+        if (Array.isArray(event)) {
+            for (const item of event) {
+                flattenChunks(item, out);
+            }
+            return;
+        }
+        if (typeof event === 'object' && event !== null) {
+            const maybe = event as {type?: unknown};
+            if (
+                maybe.type === 'ai' ||
+                maybe.type === 'tool' ||
+                maybe.type === 'human' ||
+                maybe.type === 'system'
+            ) {
+                out.push(event as BaseMessage);
+            }
+        }
+    };
+
     const onSubmit = async (value: string) => {
         if (busy || !value.trim()) return;
         setInput('');
         setBusy(true);
 
-        historyRef.current.push(new HumanMessage(value));
+        const humanMessage = new HumanMessage(value);
+        historyRef.current.push(humanMessage);
         setItems(prev =>
             [...prev, makeItem({kind: 'user', text: value})].slice(-MAX_HISTORY),
         );
@@ -97,61 +120,68 @@ const MyApp = () => {
         const collected: BaseMessage[] = [];
 
         try {
-            // 参照 deepagents 文档的流式用法: streamMode "messages" 逐 token 输出
-            // (chunk, metadata);有子代理时可用 subgraphs: true 一并流式展示
+            // 参照 deepagents 文档的流式用法: streamMode "messages" 逐 token 输出,
+            // 有子代理时用 subgraphs: true 一并流式展示
             const stream = await mainAgent.stream(
-                {messages: historyRef.current},
+                {messages: [humanMessage]},
                 {streamMode: 'messages', subgraphs: true},
             );
 
-            for await (const [chunk, metadata] of stream) {
+            for await (const event of stream) {
                 if (!activeRef.current) break;
 
-                // LangChain.js 对中间件内部调用打 nostream/langsmith:nostream 标签,跳过
-                const tags: string[] = metadata?.tags ?? [];
-                if (tags.includes('nostream') || tags.includes('langsmith:nostream')) {
-                    continue;
-                }
+                const chunks: BaseMessage[] = [];
+                flattenChunks(event, chunks);
 
-                if (chunk.type === 'ai') {
-                    if (chunk.id !== lastMsgId) {
-                        // 新的 AI 消息:创建新条目
-                        lastMsgId = chunk.id;
-                        const uiId = nextId++;
-                        uiIdByMsgId.set(String(chunk.id ?? uiId), uiId);
+                for (const chunk of chunks) {
+                    if (chunk.type === 'ai') {
+                        const msgId = String(chunk.id ?? '');
+                        if (msgId && msgId !== lastMsgId) {
+                            // 新的 AI 消息:创建新条目
+                            lastMsgId = msgId;
+                            const uiId = makeItem({
+                                kind: 'ai',
+                                text: '',
+                                streaming: true,
+                            }).id;
+                            uiIdByMsgId.set(msgId, uiId);
+                            setItems(prev =>
+                                [
+                                    ...prev,
+                                    {id: uiId, kind: 'ai' as const, text: '', streaming: true},
+                                ].slice(-MAX_HISTORY),
+                            );
+                        }
+                        const uiId = uiIdByMsgId.get(msgId);
+                        const text = typeof chunk.content === 'string' ? chunk.content : '';
+                        if (uiId !== undefined && text) {
+                            appendText(uiId, text);
+                        }
+                        // 收集本轮 AI chunk(含 tool_calls 分片),流结束后合并回历史
+                        collected.push(chunk);
+                    } else if (chunk.type === 'tool') {
+                        lastMsgId = undefined;
+                        collected.push(chunk);
+                        const content =
+                            typeof chunk.content === 'string'
+                                ? chunk.content
+                                : JSON.stringify(chunk.content);
                         setItems(prev =>
                             [
                                 ...prev,
-                                {id: uiId, kind: 'ai', text: '', streaming: true},
+                                makeItem({
+                                    kind: 'tool',
+                                    label: `[工具${chunk.name ? ` ${chunk.name}` : ''}结果]`,
+                                    text: content,
+                                }),
                             ].slice(-MAX_HISTORY),
                         );
                     }
-                    const uiId = uiIdByMsgId.get(String(chunk.id ?? ''));
-                    const text = typeof chunk.content === 'string' ? chunk.content : '';
-                    if (uiId !== undefined && text) {
-                        appendText(uiId, text);
-                    }
-                    // 收集本轮 AI chunk(含 tool_calls 分片),流结束后合并回历史
-                    collected.push(chunk);
-                } else if (chunk.type === 'tool') {
-                    lastMsgId = undefined;
-                    collected.push(chunk);
-                    const content =
-                        typeof chunk.content === 'string' ? chunk.content : '';
-                    setItems(prev =>
-                        [
-                            ...prev,
-                            makeItem({
-                                kind: 'tool',
-                                label: `[工具${chunk.name ? ` ${chunk.name}` : ''}结果]`,
-                                text: content,
-                            }),
-                        ].slice(-MAX_HISTORY),
-                    );
                 }
             }
 
             // 流结束后,把本轮完整回复合并写回历史,供下一轮对话使用。
+            // 用户消息已在提交时入列,这里只追加本轮 AI/工具消息;
             // mergeMessageRuns 负责合并 AI 增量 chunk 和 tool_call 分片
             historyRef.current.push(...mergeMessageRuns(collected));
         } catch (error) {
