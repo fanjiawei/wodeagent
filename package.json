@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/cli.js",
   "bin": {
-    "wodeagent": "./dist/cli.js"
+    "wodeagent": "dist/cli.js"
   },
   "files": [
     "dist"
